@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PPTX Slide & Notes Extractor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      padding: 20px;
+      margin: 0;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .upload-box {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .upload-box input[type="file"] {
+      padding: 10px;
+      font-size: 16px;
+      border: 2px dashed #0077cc;
+      border-radius: 5px;
+      background: #f9fafb;
+      cursor: pointer;
+      margin-bottom: 15px;
+      width: 300px;
+    }
+    .api-key-input {
+      width: 400px;
+      padding: 12px;
+      font-size: 14px;
+      border: 2px solid #ddd;
+      border-radius: 5px;
+      margin-bottom: 10px;
+    }
+    .api-key-input:focus {
+      border-color: #0077cc;
+      outline: none;
+    }
+    .api-help {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 15px;
+    }
+    .tabs {
+      display: flex;
+      background: white;
+      border-radius: 10px 10px 0 0;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 0;
+    }
+    .tab {
+      flex: 1;
+      padding: 15px 20px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      text-align: center;
+      font-weight: 500;
+      transition: all 0.3s;
+    }
+    .tab:first-child {
+      border-radius: 10px 0 0 0;
+    }
+    .tab:last-child {
+      border-radius: 0 10px 0 0;
+    }
+    .tab.active {
+      background: #f8f9fa;
+      border-bottom-color: #0077cc;
+      color: #0077cc;
+    }
+    .tab:hover:not(.active) {
+      background: #f0f2f5;
+    }
+    .tab-content {
+      display: none;
+      background: white;
+      border-radius: 0 0 10px 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      min-height: 200px;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .loading {
+      text-align: center;
+      color: #666;
+      font-style: italic;
+      margin: 20px;
+    }
+    .error {
+      background: #ffe6e6;
+      color: #cc0000;
+      padding: 15px;
+      border-radius: 5px;
+      margin: 20px;
+      border-left: 4px solid #cc0000;
+    }
+    .slide {
+      margin-bottom: 20px;
+      padding: 20px;
+      border-left: 4px solid #0077cc;
+    }
+    .slide:last-child {
+      margin-bottom: 0;
+      border-radius: 0 0 10px 10px;
+    }
+    .slide h2 {
+      margin: 0 0 15px;
+      font-size: 20px;
+      color: #0077cc;
+      border-bottom: 2px solid #e9ecef;
+      padding-bottom: 10px;
+    }
+    .slide h3 {
+      color: #555;
+      margin: 15px 0 8px;
+      font-size: 16px;
+    }
+    pre {
+      background: #f9fafb;
+      padding: 20px;
+      border-radius: 8px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      border: 1px solid #e9ecef;
+      line-height: 1.6;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+    .formatted-content {
+      background: #f9fafb;
+      padding: 20px;
+      border-radius: 8px;
+      border: 1px solid #e9ecef;
+      line-height: 1.6;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+    }
+    .formatted-content ul {
+      margin: 0;
+      padding-left: 20px;
+    }
+    .formatted-content li {
+      margin-bottom: 5px;
+    }
+    .formatted-content p {
+      margin: 10px 0;
+      line-height: 1.5;
+    }
+    .empty {
+      color: #999;
+      font-style: italic;
+    }
+    .ai-processing {
+      color: #28a745;
+      font-style: italic;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    .ai-error {
+      color: #dc3545;
+      font-style: italic;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    .summary {
+      text-align: center;
+      margin: 20px;
+      padding: 15px;
+      background: #d4edda;
+      color: #155724;
+      border-radius: 5px;
+      border: 1px solid #c3e6cb;
+    }
+  </style>
+</head>
+<body>
+  <h1>PPTX Slide & Notes Extractor</h1>
+  <div class="upload-box">
+    <input type="file" id="fileInput" accept=".pptx">
+    <br>
+    <input type="password" id="apiKeyInput" class="api-key-input" placeholder="Enter your Gemini API Key (optional - for AI formatting)">
+    <div class="api-help">
+      Get your free API key from <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a>
+    </div>
+    <p>Select a PowerPoint (.pptx) file to extract slide content and speaker notes</p>
+  </div>
+  
+  <div id="tabsContainer" style="display: none;">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('raw', event)">Raw Content</div>
+      <div class="tab" onclick="switchTab('formatted', event)">AI Formatted</div>
+    </div>
+    
+    <div class="tab-content active" id="rawContent">
+      <div id="rawOutput"></div>
+    </div>
+    
+    <div class="tab-content" id="formattedContent">
+      <div id="formattedOutput"></div>
+    </div>
+  </div>
+
+  <!-- JSZip from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"></script>
+  
+  <script>
+    let slideData = [];
+    let apiKey = '';
+
+    document.getElementById("fileInput").addEventListener("change", handleFile);
+
+    function switchTab(tabName, event) {
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      
+      event.currentTarget.classList.add('active');
+      document.getElementById(tabName + 'Content').classList.add('active');
+    }
+
+    async function handleFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      apiKey = document.getElementById('apiKeyInput').value.trim();
+      
+      const tabsContainer = document.getElementById('tabsContainer');
+      const rawOutput = document.getElementById("rawOutput");
+      const formattedOutput = document.getElementById("formattedOutput");
+      
+      tabsContainer.style.display = 'block';
+      rawOutput.innerHTML = '<div class="loading">Processing PowerPoint file...</div>';
+      formattedOutput.innerHTML = '';
+      slideData = [];
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        
+        if (!zip.files["[Content_Types].xml"]) {
+          throw new Error("Invalid PowerPoint file format");
+        }
+
+        const slideFiles = Object.keys(zip.files)
+          .filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name))
+          .sort((a, b) => {
+            const numA = parseInt(a.match(/slide(\d+)\.xml/)[1]);
+            const numB = parseInt(b.match(/slide(\d+)\.xml/)[1]);
+            return numA - numB;
+          });
+
+        if (slideFiles.length === 0) {
+          throw new Error("No slides found in the PowerPoint file");
+        }
+
+        rawOutput.innerHTML = "";
+
+        for (let i = 0; i < slideFiles.length; i++) {
+          try {
+            const slideNumber = parseInt(slideFiles[i].match(/slide(\d+)\.xml/)[1]);
+            
+            const slideXml = await zip.files[slideFiles[i]].async("string");
+            const slideText = extractTextFromXml(slideXml);
+
+            const notesRelFile = `ppt/slides/_rels/slide${slideNumber}.xml.rels`;
+            let notesText = "";
+            if (zip.files[notesRelFile]) {
+                const relsXml = await zip.files[notesRelFile].async("string");
+                const notesMatch = relsXml.match(/Target="..\/notesSlides\/notesSlide\d+\.xml"/);
+                if (notesMatch) {
+                    const notesFile = `ppt/notesSlides/${notesMatch[0].split('/').pop().slice(0, -1)}`;
+                    if (zip.files[notesFile]) {
+                        const notesXml = await zip.files[notesFile].async("string");
+                        notesText = extractNotesFromXml(notesXml);
+                    }
+                }
+            }
+            
+            slideData.push({
+              number: slideNumber,
+              content: slideText,
+              notes: notesText
+            });
+
+          } catch (slideError) {
+            console.error(`Error processing slide ${i + 1}:`, slideError);
+            const errorDiv = document.createElement("div");
+            errorDiv.className = "error";
+            errorDiv.innerHTML = `Error processing slide ${i + 1}: ${slideError.message}`;
+            rawOutput.appendChild(errorDiv);
+          }
+        }
+        
+        // Sort slideData by slide number before rendering
+        slideData.sort((a, b) => a.number - b.number);
+
+        slideData.forEach(slide => {
+            const slideDiv = document.createElement("div");
+            slideDiv.className = "slide";
+            slideDiv.innerHTML = `
+              <h2>Slide ${slide.number}</h2>
+              <h3>Content:</h3>
+              <pre>${slide.content || '<span class="empty">(No content found)</span>'}</pre>
+              <h3>Speaker Notes:</h3>
+              <pre>${slide.notes || '<span class="empty">(No speaker notes)</span>'}</pre>
+            `;
+            rawOutput.appendChild(slideDiv);
+        });
+
+
+        const summaryDiv = document.createElement("div");
+        summaryDiv.className = "summary";
+        summaryDiv.innerHTML = `<strong>Extraction complete!</strong> Processed ${slideFiles.length} slides.`;
+        rawOutput.appendChild(summaryDiv);
+
+        if (apiKey) {
+          await processFormattedContent();
+        } else {
+          formattedOutput.innerHTML = '<div class="loading">Enter your Gemini API key to see AI-formatted content</div>';
+        }
+
+      } catch (error) {
+        console.error("Error processing file:", error);
+        rawOutput.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+      }
+    }
+
+    async function processFormattedContent() {
+      const formattedOutput = document.getElementById("formattedOutput");
+      formattedOutput.innerHTML = '<div class="loading">Processing slides with AI formatting...</div>';
+
+      try {
+        formattedOutput.innerHTML = "";
+
+        for (const slide of slideData) {
+          const slideDiv = document.createElement("div");
+          slideDiv.className = "slide";
+          slideDiv.innerHTML = `
+            <h2>Slide ${slide.number}</h2>
+            <h3>Content:</h3>
+            <div id="formatted-content-${slide.number}" class="formatted-content">
+              <div class="ai-processing">🤖 Formatting content with AI...</div>
+            </div>
+            <h3>Speaker Notes:</h3>
+            <pre>${slide.notes || '<span class="empty">(No speaker notes)</span>'}</pre>
+          `;
+          formattedOutput.appendChild(slideDiv);
+
+          if (slide.content && slide.content.trim()) {
+            try {
+              const formattedContent = await formatWithGemini(slide.content);
+              const contentDiv = document.getElementById(`formatted-content-${slide.number}`);
+              contentDiv.innerHTML = formattedContent;
+            } catch (error) {
+              const contentDiv = document.getElementById(`formatted-content-${slide.number}`);
+              contentDiv.innerHTML = `
+                <div class="ai-error">❌ AI formatting failed: ${error.message}</div>
+                <pre style="margin-top: 10px;">${slide.content}</pre>
+              `;
+            }
+          } else {
+            const contentDiv = document.getElementById(`formatted-content-${slide.number}`);
+            contentDiv.innerHTML = '<span class="empty">(No content found)</span>';
+          }
+        }
+
+        const summaryDiv = document.createElement("div");
+        summaryDiv.className = "summary";
+        summaryDiv.innerHTML = `<strong>AI Formatting complete!</strong> Processed ${slideData.length} slides with Gemini.`;
+        formattedOutput.appendChild(summaryDiv);
+
+      } catch (error) {
+        formattedOutput.innerHTML = `<div class="error">Error processing with AI: ${error.message}</div>`;
+      }
+    }
+
+    async function formatWithGemini(content) {
+      // Corrected: More direct and specific prompt to prevent conversational filler.
+      const prompt = `Your task is to reformat the text below into clean HTML. Use <ul> for bullet points and <p> for paragraphs.
+      IMPORTANT: Your entire response must ONLY be the HTML content itself. Do not include any introductory phrases, explanations, markdown code fences (\`\`\`), or any text outside of the HTML tags.
+
+      Here is the text to format:
+      ---
+      ${content}`;
+
+      // Using a stable, recommended model version
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [{
+            parts: [{
+              text: prompt
+            }]
+          }],
+          generationConfig: {
+            temperature: 0.1, // Lower temperature for more deterministic, less "creative" output
+            maxOutputTokens: 2048,
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || 'Failed to format with Gemini');
+      }
+
+      const data = await response.json();
+      
+      if (!data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        console.error("Unexpected API response structure:", data);
+        throw new Error('No formatted content received from Gemini');
+      }
+
+      const formattedText = data.candidates[0].content.parts[0].text;
+      
+      // Keep cleanup as a safety net, although the new prompt should make it less necessary
+      let cleanedText = formattedText.trim();
+      cleanedText = cleanedText.replace(/^\`\`\`(?:html|markdown)\n?/i, '').replace(/\`\`\`\n?$/, '');
+      
+      return cleanedText;
+    }
+
+    function extractTextFromXml(xmlString) {
+      try {
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlString, "text/xml");
+        
+        const parseError = xmlDoc.getElementsByTagName("parsererror")[0];
+        if (parseError) {
+          throw new Error("XML parsing failed");
+        }
+        
+        const paragraphs = xmlDoc.getElementsByTagName("a:p");
+        let slideText = [];
+        for (const p of paragraphs) {
+            let paragraphText = Array.from(p.getElementsByTagName("a:t"))
+                                     .map(t => t.textContent)
+                                     .join('');
+            if (paragraphText.trim()) {
+                slideText.push(paragraphText.trim());
+            }
+        }
+        return slideText.join('\n');
+        
+      } catch (error) {
+        console.error("Error extracting text from XML:", error);
+        return "";
+      }
+    }
+
+    function extractNotesFromXml(xmlString) {
+      try {
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlString, "text/xml");
+        
+        const parseError = xmlDoc.getElementsByTagName("parsererror")[0];
+        if (parseError) {
+          throw new Error("XML parsing failed for notes");
+        }
+        
+        const paragraphs = xmlDoc.getElementsByTagName("a:p");
+        let notes = [];
+        for (const p of paragraphs) {
+            let paragraphText = Array.from(p.getElementsByTagName("a:t"))
+                                     .map(t => t.textContent)
+                                     .join('');
+            if (paragraphText.trim()) {
+                notes.push(paragraphText.trim());
+            }
+        }
+        
+        let allText = notes.join('\n').trim();
+        
+        return allText.replace(/Click to add notes/gi, '').trim();
+        
+      } catch (error) {
+        console.error("Error extracting notes from XML:", error);
+        return "";
+      }
+    }
+  </script>
+</body>
+</html>
