@@ -2,10 +2,16 @@ import { type NextRequest, NextResponse } from "next/server"
 import { HTMLGenerator } from "@/lib/html-generator-new"
 import { BankHTMLGenerator } from "@/lib/html-generator-bank"
 
+// --- MODIFICATION START ---
+interface BulletPoint {
+  text: string
+  imageUrl?: string
+}
+
 interface SlideContent {
   title: string
-  bulletPoints: string[]
-  narratorNotes?: string[] // Updated to array to match component structure
+  bulletPoints: BulletPoint[] // Updated interface
+  narratorNotes?: string[]
   audioUrl?: string
   imageUrl?: string
   audioData?: { [noteIndex: number]: string }
@@ -13,12 +19,13 @@ interface SlideContent {
 
 interface GeneratorSlideContent {
   title: string
-  bulletPoints: string[]
-  narratorNotes: string[] // Updated to array to match HTML generator
+  bulletPoints: BulletPoint[] // Updated interface
+  narratorNotes: string[]
   audioUrl?: string
   imageUrl?: string
   audioData?: { [noteIndex: number]: string }
 }
+// --- MODIFICATION END ---
 
 interface GenerateHTMLRequest {
   moduleTitle: string
@@ -76,7 +83,9 @@ export async function POST(request: NextRequest) {
       templateId === "bank-template"
         ? await BankHTMLGenerator.generate(moduleTitle, slidesWithAudio.map(slide => ({
             ...slide,
-            narratorNotes: slide.narratorNotes.join(' ')
+            narratorNotes: slide.narratorNotes.join(' '),
+            // bank template might need bullet points as strings, ensure compatibility
+            bulletPoints: slide.bulletPoints.map(p => p.text),
           })), templateId)
         : HTMLGenerator.generate(moduleTitle, slidesWithAudio, templateId)
 

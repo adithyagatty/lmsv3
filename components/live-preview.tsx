@@ -90,6 +90,10 @@ export function LivePreview({ moduleTitle, slides, templateId, templateName }: L
     )
   }
 
+  // Check if the slide should be treated as a title slide
+  const hasBulletPoints = currentSlideData.bulletPoints && currentSlideData.bulletPoints.some((point) => point.trim() !== "")
+  const isTitleSlide = currentSlide === 0 && !hasBulletPoints
+
   return (
     <Card>
       <CardHeader>
@@ -105,19 +109,27 @@ export function LivePreview({ moduleTitle, slides, templateId, templateName }: L
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Preview Container */}
-        <div className={`rounded-lg p-4 transition-all duration-300 ${styles.container}`}>
-          <div className={`mb-4 ${styles.header}`}>{currentSlideData.title || "Untitled Slide"}</div>
-
-          <div className={styles.content}>
-            <div className="space-y-3">
-              {currentSlideData.bulletPoints.map((point, index) => (
-                <div key={index} className="flex items-start gap-3">
-                  <div className={`mt-2 flex-shrink-0 ${styles.bullet}`} />
-                  <span className={`flex-1 ${styles.text}`}>{point || `Bullet point ${index + 1}`}</span>
-                </div>
-              ))}
-            </div>
+        <div
+          className={`rounded-lg p-4 transition-all duration-300 ${styles.container} ${
+            isTitleSlide ? "flex flex-col items-center justify-center min-h-[300px]" : ""
+          }`}
+        >
+          <div className={`mb-4 ${styles.header} ${isTitleSlide ? "text-3xl mb-0" : ""}`}>
+            {currentSlideData.title || "Untitled Slide"}
           </div>
+
+          {hasBulletPoints && (
+            <div className={styles.content}>
+              <div className="space-y-3">
+                {currentSlideData.bulletPoints.map((point, index) => (
+                  <div key={index} className="flex items-start gap-3">
+                    <div className={`mt-2 flex-shrink-0 ${styles.bullet}`} />
+                    <span className={`flex-1 ${styles.text}`}>{point || `Bullet point ${index + 1}`}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Navigation Controls */}
