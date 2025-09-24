@@ -8,6 +8,46 @@ interface SlideContent {
   imageUrl?: string;
 }
 
+// --- MODIFICATION START ---
+/**
+ * A wrapper function for generateImageFromPrompt that includes a retry mechanism.
+ * This makes the image generation process more resilient to transient network
+ * or API errors.
+ *
+ * @param prompt The prompt for the image generation.
+ * @param retries The maximum number of times to retry on failure.
+ * @param delay The delay in milliseconds between retries.
+ * @returns A promise that resolves to the image URL string or null if all retries fail.
+ */
+async function generateImageWithRetry(
+  prompt: string,
+  retries = 3,
+  delay = 1000,
+): Promise<string | null> {
+  for (let i = 0; i < retries; i++) {
+    try {
+      // Attempt to generate the image
+      const imageUrl = await generateImageFromPrompt(prompt);
+      return imageUrl; // If successful, return the URL immediately
+    } catch (error) {
+      console.error(
+        `Image generation attempt ${i + 1} failed for prompt slice: "${prompt.substring(0, 150)}..."`,
+        error,
+      );
+      // If this is not the last attempt, wait for the specified delay before retrying
+      if (i < retries - 1) {
+        console.log(`Retrying in ${delay / 1000} second(s)...`);
+        await new Promise((res) => setTimeout(res, delay));
+      }
+    }
+  }
+  // If all retries have been exhausted, log the final failure and return null
+  console.error(`All ${retries} attempts failed for the prompt.`);
+  return null;
+}
+// --- MODIFICATION END ---
+
+
 export async function POST(request: NextRequest) {
   try {
     const { slides }: { slides: SlideContent[] } = await request.json();
@@ -17,6 +57,7 @@ export async function POST(request: NextRequest) {
     }
 
     const updatedSlidesPromises = slides.map(async (slide) => {
+      // If an image already exists, we skip generation for this slide.
       if (slide.imageUrl) {
         return slide;
       }
@@ -38,10 +79,22 @@ export async function POST(request: NextRequest) {
       `;
 
       try {
-        const imageUrl = await generateImageFromPrompt(imagePrompt);
-        return { ...slide, imageUrl };
+        // --- MODIFICATION START ---
+        // We now call the new function that includes retry logic.
+        const imageUrl = await generateImageWithRetry(imagePrompt);
+
+        // If an image URL was successfully generated, update the slide.
+        if (imageUrl) {
+          return { ...slide, imageUrl };
+        }
+        
+        // If imageUrl is null, it means all retries failed. We log this and return the original slide.
+        console.error(`Failed to generate image for slide "${slide.title}" after all retries.`);
+        return slide;
+        // --- MODIFICATION END ---
       } catch (error) {
-        console.error(`Failed to generate image for slide "${slide.title}":`, error);
+        // This catch block will handle any unexpected errors during the process.
+        console.error(`An unexpected error occurred while generating image for slide "${slide.title}":`, error);
         return slide;
       }
     });

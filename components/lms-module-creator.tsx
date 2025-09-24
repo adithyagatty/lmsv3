@@ -104,55 +104,23 @@ const voiceOptions = [
 
 const templates: Template[] = [
   {
-    id: "modern-slides",
-    name: "Modern Slides",
-    description: "Clean, modern design with gradients and animations",
-    preview: "/modern-slide-template-with-gradients.jpg",
-  },
-  {
-    id: "minimal-clean",
-    name: "Minimal Clean",
-    description: "Simple, clean layout focused on content",
-    preview: "/minimal-clean-slide-template.jpg",
-  },
-  {
-    id: "corporate-blue",
-    name: "Corporate Blue",
-    description: "Professional blue theme for business content",
-    preview: "/corporate-blue-slide-template.jpg",
-  },
-  {
-    id: "lms-v1",
-    name: "LMS v1",
-    description:
-      "Modern educational design with cyan gradients and interactive elements",
-    preview: "/lms-v1-template-preview.jpg",
-  },
-  {
-    id: "bank-template",
-    name: "Bank Template",
-    description:
-      "Professional banking presentation with Karnataka Bank styling and animations",
-    preview: "/bank-template-preview.jpg",
-  },
-  {
     id: "lms-v2",
-    name: "LMS v2 - Responsive",
+    name: "Template 1 - Bank",
     description:
       "Clean, responsive design with proper content layout and no overlap issues",
-    preview: "/lms-v2-template-preview.jpg",
+    preview: "/bank.png",
   },
   {
     id: "template-two",
     name: "Template Two - Sketchy",
     description: "A creative, sketchy, and modern design for engaging content.",
-    preview: "/template-two-preview.jpg", // You'll need to create a preview image
+    preview: "/sketchy.png", // You'll need to create a preview image
   },
   {
     id: "template-three",
     name: "Template Three - Blue",
     description: "A clean, modern, and professional blue theme with a progress bar.",
-    preview: "/template-three-preview.jpg", // You'll need to create a preview image for this
+    preview: "/corp.png", // You'll need to create a preview image for this
   },
 ];
 
