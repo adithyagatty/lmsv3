@@ -50,7 +50,21 @@ async function generateImageWithRetry(
 
 export async function POST(request: NextRequest) {
   try {
-    const { slides }: { slides: SlideContent[] } = await request.json();
+    // Check content length before parsing
+    const contentLength = request.headers.get('content-length');
+    if (contentLength && parseInt(contentLength) > 5 * 1024 * 1024) { // 5MB limit
+      return NextResponse.json({ error: "Request too large" }, { status: 413 });
+    }
+
+    let requestData: { slides: SlideContent[] };
+    try {
+      requestData = await request.json();
+    } catch (jsonError) {
+      console.error("Failed to parse JSON:", jsonError);
+      return NextResponse.json({ error: "Invalid JSON in request body" }, { status: 400 });
+    }
+    
+    const { slides } = requestData;
 
     if (!slides || slides.length === 0) {
       return NextResponse.json({ success: false, error: "No slides provided" }, { status: 400 });

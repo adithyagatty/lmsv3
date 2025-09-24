@@ -8,7 +8,21 @@ interface GenerateImagesRequest {
 
 export async function POST(request: NextRequest) {
   try {
-    const { title, bulletPoints }: GenerateImagesRequest = await request.json()
+    // Check content length before parsing
+    const contentLength = request.headers.get('content-length');
+    if (contentLength && parseInt(contentLength) > 5 * 1024 * 1024) { // 5MB limit
+      return NextResponse.json({ error: "Request too large" }, { status: 413 });
+    }
+
+    let requestData: GenerateImagesRequest;
+    try {
+      requestData = await request.json();
+    } catch (jsonError) {
+      console.error("Failed to parse JSON:", jsonError);
+      return NextResponse.json({ error: "Invalid JSON in request body" }, { status: 400 });
+    }
+    
+    const { title, bulletPoints } = requestData;
 
     if (!title || !bulletPoints || bulletPoints.length === 0) {
       return NextResponse.json({ error: "Slide title and bullet points are required" }, { status: 400 })

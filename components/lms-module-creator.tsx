@@ -119,7 +119,8 @@ const templates: Template[] = [
   {
     id: "template-three",
     name: "Template Three - Blue",
-    description: "A clean, modern, and professional blue theme with a progress bar.",
+    description:
+      "A clean, modern, and professional blue theme with a progress bar.",
     preview: "/corp.png", // You'll need to create a preview image for this
   },
 ];

@@ -1,0 +1,19 @@
+{
+  "functions": {
+    "app/api/generate-html/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/generate-images-for-bullets/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/generate-images-for-slides/route.ts": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/favicon.ico",
+      "destination": "/placeholder-logo.svg"
+    }
+  ]
+}

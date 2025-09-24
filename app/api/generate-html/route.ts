@@ -37,7 +37,21 @@ interface GenerateHTMLRequest {
 
 export async function POST(request: NextRequest) {
   try {
-    const { moduleTitle, slides, templateId, audioUrls, narratorAudioData }: GenerateHTMLRequest = await request.json()
+    // Check content length before parsing
+    const contentLength = request.headers.get('content-length');
+    if (contentLength && parseInt(contentLength) > 10 * 1024 * 1024) { // 10MB limit
+      return NextResponse.json({ error: "Request too large" }, { status: 413 });
+    }
+
+    let requestData: GenerateHTMLRequest;
+    try {
+      requestData = await request.json();
+    } catch (jsonError) {
+      console.error("Failed to parse JSON:", jsonError);
+      return NextResponse.json({ error: "Invalid JSON in request body" }, { status: 400 });
+    }
+    
+    const { moduleTitle, slides, templateId, audioUrls, narratorAudioData } = requestData;
 
     console.log("Generate HTML request:", {
       moduleTitle,
